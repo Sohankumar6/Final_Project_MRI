@@ -15,6 +15,25 @@ The full report is in this repository: [`Image classification Final Report .pdf`
 
 The CNN misclassified **12 of 1,311** test images, and VGG-16 misclassified 29. Most errors were confusions between tumour types that look similar on MRI. Random Forest reached 100% training accuracy but 93.82% on test data, a clear sign of overfitting.
 
+## Follow-up: uncertainty estimation with Monte Carlo dropout (December 2026)
+
+Notebook: [`MC_dropout_uncertainty.ipynb`](./MC_dropout_uncertainty.ipynb)
+
+I retrained the same CNN with two dropout layers added (0.3 after flattening, 0.5 after the dense layer) and a **separate validation split** (15% of the training folder), so the test set played no part in training or model selection. I then kept dropout switched on at prediction time and predicted every test image 30 times.
+
+- **Test accuracy: 98.78%** (dropout off) and 98.70% (mean of 30 MC dropout passes, 17 errors in 1,311 images)
+- **Misclassified scans were far less certain:** mean predictive entropy 0.517 for wrong predictions vs 0.029 for correct ones; mean confidence 74.5% vs 99.0%
+
+| Least-certain images referred to a human | Accuracy on the rest | Errors caught |
+|---|---|---|
+| 0% | 98.70% | 0 / 17 |
+| 1% | 99.30% | 8 / 17 |
+| 2% | 99.45% | 10 / 17 |
+| 5% | 99.60% | 12 / 17 |
+| 10% | 99.92% | 16 / 17 |
+
+The most uncertain scans were mainly confusions between glioma, meningioma and pituitary tumours.
+
 ## Dataset
 
 - 7,023 brain MRI images from a public Kaggle dataset, in four classes
@@ -42,12 +61,12 @@ The CNN misclassified **12 of 1,311** test images, and VGG-16 misclassified 29. 
 
 ## Limitations
 
-- The test set was also used for validation during training (for checkpointing and learning-rate decisions), so the reported test accuracy may be slightly optimistic. A separate validation split would give a cleaner estimate.
-- The models output a class label but no measure of confidence, so they give no warning on the cases they get wrong.
+- In the original dissertation the test set was also used for validation (for checkpointing and learning-rate decisions), so the reported 99.16% may be slightly optimistic. The follow-up above fixes this with a separate validation split.
+- The original models output a class label but no measure of confidence. The follow-up above adds Monte Carlo dropout uncertainty estimates.
 
 ## Future work
 
-- Estimate prediction uncertainty (for example with Monte Carlo dropout) so the model can flag cases it is unsure about
+- Compare MC dropout with other uncertainty methods, such as deep ensembles
 - Try other architectures such as ResNet, EfficientNet or Vision Transformers
 - Use larger and more varied datasets, and ensemble methods
 
@@ -61,6 +80,7 @@ The CNN misclassified **12 of 1,311** test images, and VGG-16 misclassified 29. 
 | `KNN.ipynb` | K-Nearest Neighbours model |
 | `Final_project_1.ipynb` | Additional project notebook |
 | `Image classification Final Report .pdf` | Full dissertation report |
+| `MC_dropout_uncertainty.ipynb` | Follow-up: CNN with dropout, clean validation split, Monte Carlo dropout uncertainty |
 
 ## Tools
 
