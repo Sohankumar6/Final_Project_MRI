@@ -27,12 +27,12 @@ The CNN misclassified **12 of 1,311** test images, and VGG-16 misclassified 29. 
 - Data augmentation to reduce overfitting: random flipping, rotation, contrast adjustment, zooming and translation
 
 **CNN**
-- Convolutional layers with ReLU activation, max-pooling, fully connected layers, dropout and a softmax output
+- Four convolutional layers (ReLU) with max-pooling, a 512-unit fully connected layer and a softmax output (no dropout layers in the final CNN)
 - Adam optimiser (learning rate 0.001, beta_1 = 0.85, beta_2 = 0.9925), 50 epochs, batch size 32
 - Callbacks: reduce learning rate on plateau, model checkpoint, custom learning-rate scheduler
 
 **VGG-16 (transfer learning)**
-- Pre-trained VGG-16 with early layers frozen and later layers fine-tuned on the MRI images
+- Pre-trained VGG-16 (ImageNet weights) with early layers frozen and the last layers fine-tuned, followed by dropout (0.3 and 0.2) and dense layers
 
 **KNN and Random Forest**
 - Images resized to 250 × 250, normalised and flattened into 1-D vectors
@@ -43,7 +43,7 @@ The CNN misclassified **12 of 1,311** test images, and VGG-16 misclassified 29. 
 ## Limitations
 
 - The test set was also used for validation during training (for checkpointing and learning-rate decisions), so the reported test accuracy may be slightly optimistic. A separate validation split would give a cleaner estimate.
-- The models output a class label but no measure of confidence, so the model gives no warning on the cases it gets wrong.
+- The models output a class label but no measure of confidence, so they give no warning on the cases they get wrong.
 
 ## Future work
 
