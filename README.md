@@ -1,50 +1,71 @@
-# Final_Project_MRI
-**Advanced Deep Learning for Automated Brain Tumor Detection and Classification via MRI Images**
+# Brain Tumour Classification from MRI Images using Deep Learning
 
-This project aims to classify brain tumors from MRI images using various machine learning and deep learning models. The models implemented in this project include:
-  Convolutional Neural Networks (CNN)
-  CNN-based VGG-16
-  K-Nearest Neighbors (KNN)
-  Random Forest
-  
-The goal is to as follows
-  Create and apply machine learning models, such as Convolutional Neural Networks (CNN), VGG-16, k-Nearest Neighbors (KNN), and Random Forest, designed specifically for identifying brain tumors.
-  Optimize the performance of each model by fine-tuning them to accurately detect and classify brain tumors, ensuring their suitability for medical imaging tasks.
-	Assess the accuracy, speed, and computational efficacy of each model by employing an extensive dataset of MRI scans, offering a thorough evaluation of their capabilities.
-	Perform a comprehensive comparative analysis of the four models, evaluating their performance metrics to determine their individual strengths and weaknesses.
- 
-**Features**
-  Data Preprocessing: Efficient loading, augmentation, and preprocessing of MRI images.
-  Model Training: Training scripts for CNN, VGG-16, KNN, and Random Forest models.
-  Model Evaluation: Detailed evaluation metrics including accuracy, confusion matrix, precision, recall, and F1-score.
-  Prediction: Predicts tumor types for new MRI images and visualizes results.
-  
-**Dependencies**
-To run this project, you need the following libraries installed google-colab, tensorflow, keras, numpy, pandas, matplotlib, seaborn, PIL, scikit-learn, joblib 
+**MSc Data Science dissertation (2024).** A comparison of deep learning and classical machine learning models for classifying brain MRI scans into four classes: **glioma, meningioma, pituitary tumour and no tumour**.
 
-**Project structure**
- brain_tumor_classification.ipynb  :Google Colab file of my project code
- models/
-    cnn_model.keras               : Saved CNN model
-    cnn_vgg16_model.keras         : Saved VGG-16 model
-    knn_model.pkl                 : Saved KNN model
-    random_forest_model.pkl       : Saved Random Forest model
- data
-    Training                     : Directory containing training MRI images
-    Testing                     : Directory containing testing MRI images
- ImagePrediction                  : Directory containing new images for prediction
- README.md                         : This README file
+The full report is in this repository: [`Image classification Final Report .pdf`](./Image%20classification%20Final%20Report%20.pdf).
 
-**Results**
-The models achieve varying degrees of accuracy, with deep learning models like CNN and VGG-16 generally outperforming traditional machine learning algorithms like KNN and Random Forest in terms of accuracy and precision.
-![Screenshot 2024-08-29 150249](https://github.com/user-attachments/assets/d739c436-5ee6-4907-bde7-7b70ae659b03)
-![Screenshot 2024-08-29 150321](https://github.com/user-attachments/assets/ae2a8b0a-4e26-47b3-8af8-2877f0a409ff)
+## Results
 
+| Model | Training accuracy | Test accuracy |
+|---|---|---|
+| **CNN (built from scratch)** | 99.89% | **99.16%** |
+| CNN with VGG-16 (transfer learning, fine-tuned) | 98.44% | 97.63% |
+| Random Forest | 100% | 93.82% |
+| K-Nearest Neighbours | 92.87% | 85.35% |
 
-**License**
-The dataset is available on Kaggle and it is a open source.
+The CNN misclassified **12 of 1,311** test images, and VGG-16 misclassified 29. Most errors were confusions between tumour types that look similar on MRI. Random Forest reached 100% training accuracy but 93.82% on test data, a clear sign of overfitting.
 
-**Acknowledgement**
+## Dataset
+
+- 7,023 brain MRI images from a public Kaggle dataset, in four classes
+- Split into training (5,712 images) and testing (1,311 images) folders
+
+## Method
+
+**Preprocessing (deep learning models)**
+- Resized images to 250 × 250 pixels and scaled pixel values to 0–1
+- Data augmentation to reduce overfitting: random flipping, rotation, contrast adjustment, zooming and translation
+
+**CNN**
+- Convolutional layers with ReLU activation, max-pooling, fully connected layers, dropout and a softmax output
+- Adam optimiser (learning rate 0.001, beta_1 = 0.85, beta_2 = 0.9925), 50 epochs, batch size 32
+- Callbacks: reduce learning rate on plateau, model checkpoint, custom learning-rate scheduler
+
+**VGG-16 (transfer learning)**
+- Pre-trained VGG-16 with early layers frozen and later layers fine-tuned on the MRI images
+
+**KNN and Random Forest**
+- Images resized to 250 × 250, normalised and flattened into 1-D vectors
+
+**Evaluation**
+- Accuracy, confusion matrices, precision, recall and F1-score, plus learning curves
+
+## Limitations
+
+- The test set was also used for validation during training (for checkpointing and learning-rate decisions), so the reported test accuracy may be slightly optimistic. A separate validation split would give a cleaner estimate.
+- The models output a class label but no measure of confidence, so the model gives no warning on the cases it gets wrong.
+
+## Future work
+
+- Estimate prediction uncertainty (for example with Monte Carlo dropout) so the model can flag cases it is unsure about
+- Try other architectures such as ResNet, EfficientNet or Vision Transformers
+- Use larger and more varied datasets, and ensemble methods
+
+## Repository contents
+
+| File | Contents |
+|---|---|
+| `brain_tumor_classification.ipynb` | Main project notebook (Google Colab) |
+| `final_cnn.ipynb`, `bt_deep_learning.ipynb` | CNN development and training |
+| `VGG_16.ipynb`, `cnn_vgg16_training.ipynb` | VGG-16 transfer-learning experiments |
+| `KNN.ipynb` | K-Nearest Neighbours model |
+| `Final_project_1.ipynb` | Additional project notebook |
+| `Image classification Final Report .pdf` | Full dissertation report |
+
+## Tools
+
+Python, TensorFlow, Keras, Scikit-learn, NumPy, pandas, Matplotlib, Seaborn, Google Colab
+
+## Acknowledgement
+
 Thanks to Alyssa Drake for her guidance throughout the project.
-
-
