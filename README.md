@@ -86,6 +86,26 @@ A model that says "99% sure" must be right about 99% of the time to be trusted i
 
 **Limitations:** only 15 errors, so low-confidence bins are sparse; the validation set used for T was also used for epoch selection; one dataset.
 
+## Follow-up 4: answers with a guarantee (conformal prediction, December 2026)
+
+Notebook: [`Conformal_prediction.ipynb`](./Conformal_prediction.ipynb)
+
+Instead of a single label, **conformal prediction** gives each scan a set of labels that contains the true class with a chosen probability (e.g. 99%), without retraining the CNN. A single label means the model can answer alone; an empty set or two or more labels means "refer to a radiologist". I calibrated it on the 843-scan validation split and tested on 1,308 scans, with two methods (LAC and APS) on plain softmax and MC dropout.
+
+![Conformal prediction: coverage against target, and share of scans referred](figures/conformal_coverage_and_referrals.png)
+
+| 99% target (MC dropout) | Coverage | Answers alone | Accuracy when answering alone | Referred | Mistakes referred |
+|---|---|---|---|---|---|
+| LAC | 99.46% | 98.0% | 99.5% | 2.0% | 10 of 16 |
+| APS | 99.39% | 90.0% | 99.8% | 10.0% | 13 of 16 |
+
+- **The guarantee held at every target from 94% to 99.7%** (left plot).
+- **Workload vs safety is a choice:** at a 99.5% target, LAC refers 20% of scans and catches 15 of 16 mistakes, leaving the answered scans 99.9% accurate.
+- Referred scans come with useful two-label sets such as {glioma, meningioma}, telling the radiologist which tumour types to compare.
+- All mistakes the model still answered alone involve meningioma, the same weak class found by Grad-CAM and calibration; class-conditional conformal prediction is the natural next step.
+
+**Limitations:** the calibration split was also used for epoch selection; the guarantee only covers scans from the same source; one dataset.
+
 ## Dataset
 
 - 7,023 brain MRI images from a public Kaggle dataset, in four classes
@@ -119,6 +139,7 @@ A model that says "99% sure" must be right about 99% of the time to be trusted i
 ## Future work
 
 - Compare MC dropout and temperature scaling with deep ensembles
+- Class-conditional conformal prediction, and checking coverage on scans from other hospitals
 - Test the model on out-of-distribution scans (other MRI datasets, non-brain images)
 - Grad-CAM on an earlier, higher-resolution layer, and evaluation against tumour masks
 - Try other architectures such as ResNet, EfficientNet or Vision Transformers
@@ -137,7 +158,8 @@ A model that says "99% sure" must be right about 99% of the time to be trusted i
 | `MC_dropout_uncertainty.ipynb` | Follow-up: CNN with dropout, clean validation split, Monte Carlo dropout uncertainty |
 | `GradCAM_uncertainty.ipynb` | Follow-up 2: Grad-CAM heatmaps linked to MC dropout uncertainty |
 | `Calibration_uncertainty.ipynb` | Follow-up 3: calibration (reliability diagrams, ECE, temperature scaling) |
-| `figures/` | Grad-CAM, MC dropout Grad-CAM and calibration figures used in this README |
+| `Conformal_prediction.ipynb` | Follow-up 4: conformal prediction sets with a coverage guarantee |
+| `figures/` | Grad-CAM, MC dropout Grad-CAM, calibration and conformal figures used in this README |
 
 ## Tools
 
