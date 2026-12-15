@@ -34,6 +34,37 @@ I retrained the same CNN with two dropout layers added (0.3 after flattening, 0.
 
 The most uncertain scans were mainly confusions between glioma, meningioma and pituitary tumours.
 
+## Follow-up 2: where does the model look? Grad-CAM + MC dropout (December 2026)
+
+Notebook: [`GradCAM_uncertainty.ipynb`](./GradCAM_uncertainty.ipynb)
+
+Knowing that the model is unsure is not enough for clinical use; we also need to know **what evidence it used**. I applied **Grad-CAM** (Selvaraju et al., 2017) to the last convolutional layer of the dropout CNN, using the class score before softmax so heatmaps do not vanish when the softmax is saturated. I linked each heatmap to the MC dropout uncertainty (30 passes) and tested three questions on the 1,308 test scans loaded in this run:
+
+![Grad-CAM heatmaps on the most confident correct predictions, two per class](figures/gradcam_confident_correct.png)
+*Grad-CAM on the most confident correct predictions (two per class). Red = regions that most increased the predicted class score.*
+
+1. **Do confident, correct predictions focus on the tumour?** For glioma and meningioma the heatmap sits inside the brain, on or near the tumour, though not always exactly on the visible lesion. No-tumour and pituitary scans show more spread-out attention.
+2. **Do mistakes come from looking outside the head (shortcut learning)?** No. Share of heatmap inside the head was 0.645 for correct and 0.727 for wrong predictions, with almost no correlation with uncertainty (Spearman rho = 0.05, p = 0.06). Mistakes happen inside the brain, on genuinely hard scans. However, about a third of attention falls outside the head even on correct predictions (glioma lowest at 0.53), which needs further checking.
+3. **Is the explanation itself stable when the model is unsure?** I recomputed each heatmap 30 times with dropout on (MC dropout Grad-CAM). Heatmap variation was slightly higher on wrong scans (mean pixel std 0.062 vs 0.054). On the most uncertain mistake (no tumour predicted as pituitary) it was about twice that of the most confident correct scan (0.114 vs 0.055).
+
+![MC dropout Grad-CAM: the most uncertain mistake vs the most confident correct scan](figures/mc_gradcam_most_uncertain_wrong.png)
+![MC dropout Grad-CAM on the most confident correct scan](figures/mc_gradcam_most_confident_correct.png)
+*MC dropout Grad-CAM: input scan, mean heatmap over 30 dropout passes, and pixel-wise standard deviation. Top: the most uncertain mistake (no tumour predicted as pituitary). Bottom: the most confident correct scan (glioma).*
+
+More figures: [all misclassified scans](figures/gradcam_misclassified.png) · [heatmap share inside the head vs uncertainty](figures/gradcam_inside_head_vs_entropy.png)
+
+| Result (this run) | Value |
+|---|---|
+| Test accuracy (MC dropout mean, 30 passes) | 98.85% (15 errors) |
+| Mean predictive entropy, correct vs wrong | 0.03 vs ~0.5 |
+| Heatmap share inside head, correct vs wrong | 0.645 vs 0.727 |
+| Heatmap instability (MC dropout Grad-CAM), correct vs wrong | 0.054 vs 0.062 |
+| Mistakes involving meningioma | 12 of 15 |
+
+Most errors involve meningioma (glioma → meningioma 4, meningioma → no tumour 4, meningioma → pituitary 3); on these scans the heatmaps are diffuse rather than focused.
+
+**Limitations of this analysis:** Grad-CAM on an 8 × 8 feature map is coarse; there are no tumour masks, so "inside the head" is only a rough brightness-based check; only 15 errors, so correct-vs-wrong comparisons rest on a small sample; MC dropout results vary slightly between runs.
+
 ## Dataset
 
 - 7,023 brain MRI images from a public Kaggle dataset, in four classes
@@ -66,7 +97,9 @@ The most uncertain scans were mainly confusions between glioma, meningioma and p
 
 ## Future work
 
-- Compare MC dropout with other uncertainty methods, such as deep ensembles
+- Compare MC dropout with other uncertainty methods, such as deep ensembles, and check calibration
+- Test the model on out-of-distribution scans (other MRI datasets, non-brain images)
+- Grad-CAM on an earlier, higher-resolution layer, and evaluation against tumour masks
 - Try other architectures such as ResNet, EfficientNet or Vision Transformers
 - Use larger and more varied datasets, and ensemble methods
 
@@ -81,6 +114,8 @@ The most uncertain scans were mainly confusions between glioma, meningioma and p
 | `Final_project_1.ipynb` | Additional project notebook |
 | `Image classification Final Report .pdf` | Full dissertation report |
 | `MC_dropout_uncertainty.ipynb` | Follow-up: CNN with dropout, clean validation split, Monte Carlo dropout uncertainty |
+| `GradCAM_uncertainty.ipynb` | Follow-up 2: Grad-CAM heatmaps linked to MC dropout uncertainty |
+| `figures/` | Grad-CAM and MC dropout Grad-CAM figures used in this README |
 
 ## Tools
 
