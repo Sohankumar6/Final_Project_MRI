@@ -65,6 +65,27 @@ Most errors involve meningioma (glioma → meningioma 4, meningioma → no tumou
 
 **Limitations of this analysis:** Grad-CAM on an 8 × 8 feature map is coarse; there are no tumour masks, so "inside the head" is only a rough brightness-based check; only 15 errors, so correct-vs-wrong comparisons rest on a small sample; MC dropout results vary slightly between runs.
 
+## Follow-up 3: is the model well calibrated? (December 2026)
+
+Notebook: [`Calibration_uncertainty.ipynb`](./Calibration_uncertainty.ipynb)
+
+A model that says "99% sure" must be right about 99% of the time to be trusted in a clinic. I measured calibration (reliability diagrams, Expected Calibration Error, NLL, Brier score) for three versions of the same CNN: plain softmax, MC dropout (30 passes), and **temperature scaling** (Guo et al., 2017), where one temperature is fitted on the validation set.
+
+![Reliability diagrams for plain softmax, MC dropout and temperature scaling](figures/calibration_reliability_diagrams.png)
+
+| Version (1,308 test scans) | Accuracy | ECE | NLL | Brier | Mean confidence |
+|---|---|---|---|---|---|
+| Plain softmax | 98.85% | 0.76% | 0.061 | 0.0197 | 99.47% |
+| MC dropout (30 passes) | 98.85% | **0.71%** | 0.050 | **0.0185** | 98.75% |
+| Temperature scaled (T = 2.08) | 98.85% | 0.84% | **0.045** | 0.0195 | 98.36% |
+
+- **Slightly overconfident:** the fitted temperature is above 1, and the 26 scans on which the plain model was 60-93% confident were right only 62% of the time. Overall ECE looks small only because 98% of scans are confidently correct.
+- **Temperature scaling** cut NLL by 26% without changing any prediction; **MC dropout** gave the best ECE and Brier score, with mean confidence almost equal to accuracy.
+- Referring the 5% least-confident scans catches 11 of 15 errors with MC dropout or temperature scaling (10 of 15 with plain softmax).
+- Confidence matches accuracy within 0.7 points for every class; meningioma is the hardest class, consistent with the Grad-CAM analysis.
+
+**Limitations:** only 15 errors, so low-confidence bins are sparse; the validation set used for T was also used for epoch selection; one dataset.
+
 ## Dataset
 
 - 7,023 brain MRI images from a public Kaggle dataset, in four classes
@@ -97,7 +118,7 @@ Most errors involve meningioma (glioma → meningioma 4, meningioma → no tumou
 
 ## Future work
 
-- Compare MC dropout with other uncertainty methods, such as deep ensembles, and check calibration
+- Compare MC dropout and temperature scaling with deep ensembles
 - Test the model on out-of-distribution scans (other MRI datasets, non-brain images)
 - Grad-CAM on an earlier, higher-resolution layer, and evaluation against tumour masks
 - Try other architectures such as ResNet, EfficientNet or Vision Transformers
@@ -115,7 +136,8 @@ Most errors involve meningioma (glioma → meningioma 4, meningioma → no tumou
 | `Image classification Final Report .pdf` | Full dissertation report |
 | `MC_dropout_uncertainty.ipynb` | Follow-up: CNN with dropout, clean validation split, Monte Carlo dropout uncertainty |
 | `GradCAM_uncertainty.ipynb` | Follow-up 2: Grad-CAM heatmaps linked to MC dropout uncertainty |
-| `figures/` | Grad-CAM and MC dropout Grad-CAM figures used in this README |
+| `Calibration_uncertainty.ipynb` | Follow-up 3: calibration (reliability diagrams, ECE, temperature scaling) |
+| `figures/` | Grad-CAM, MC dropout Grad-CAM and calibration figures used in this README |
 
 ## Tools
 
