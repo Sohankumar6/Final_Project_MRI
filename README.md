@@ -1,6 +1,6 @@
 # Brain Tumour Classification from MRI Images using Deep Learning
 
-**MSc Data Science dissertation (2024).** A comparison of deep learning and classical machine learning models for classifying brain MRI scans into four classes: **glioma, meningioma, pituitary tumour and no tumour**.
+**MSc Data Science dissertation (2024):** *Advanced Deep Learning for Automated Brain Tumor Detection and Classification via MRI Images*. A comparison of deep learning and classical machine learning models for classifying brain MRI scans into four classes: **glioma, meningioma, pituitary tumour and no tumour**.
 
 The full report is in this repository: [`Image classification Final Report .pdf`](./Image%20classification%20Final%20Report%20.pdf).
 
