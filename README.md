@@ -106,6 +106,31 @@ Instead of a single label, **conformal prediction** gives each scan a set of lab
 
 **Limitations:** the calibration split was also used for epoch selection; the guarantee only covers scans from the same source; one dataset.
 
+## Follow-up 5: would we notice when the model starts to fail? (drift monitoring, December 2026)
+
+Notebook: [`Drift_monitoring.ipynb`](./Drift_monitoring.ipynb)
+
+Once deployed, a model can quietly get worse: a new scanner, a changed protocol or different patients. The true diagnosis often arrives weeks later, so drift has to be spotted **without labels**. I simulated a hospital stream: the 1,308 test scans were shuffled into 20 "months" of 60 scans, unchanged for months 1-8, then slowly corrupted from month 9 (noise, blur or lower contrast, rising to full strength by month 17). On each month I tracked label-free signals (MC dropout confidence, predictive entropy, conformal referral rate) and ran a **CUSUM control chart** (k = 0.5, h = 4) against a reference period of months 1-6. Each scenario was repeated with 50 random shuffles, plus a no-drift scenario to count false alarms. Nothing was retrained.
+
+![Accuracy and label-free signals at each drift strength](figures/drift_effect_by_strength.png)
+
+- **Drift really hurts the model:** at full strength, accuracy fell from 98.8% to 84.4% (noise), 78.7% (blur) and 77.3% (contrast).
+- **But the model stays overconfident:** mean confidence only fell to 88-92%, so its confidence cannot be read as a probability once the data changes.
+
+![One example stream per drift type, with CUSUM alarms](figures/drift_example_streams.png)
+
+| Drift (50 streams each) | Entropy alarm: detected | Median delay | Accuracy in alarm month | Error-rate alarm (needs labels): median delay | Accuracy in alarm month |
+|---|---|---|---|---|---|
+| Noise | 98% | 4 months | 94.3% | 4 months | 92.0% |
+| Blur | 98% | 3 months | 96.7% | 5 months | 90.7% |
+| Contrast | 98% | 3 months | 96.3% | 5 months | 92.7% |
+
+- **Label-free signals warned as early as, or earlier than, waiting for true labels**, while accuracy was still high.
+- **The conformal referral rate is the easiest signal to explain:** it rose from 2.3% of scans to 15-24% at full drift ("the model is asking for help far more often").
+- **False alarms are the weak point:** with no drift at all, 10-18% of streams still raised an alarm over 14 monitored months, because the reference period is short and errors are rare. Longer reference periods or adjusted thresholds would trade speed for fewer false alarms.
+
+**Limitations:** synthetic corruptions rather than real scanner changes; streams reuse the same 1,308 scans; 60 scans a month makes monthly signals noisy.
+
 ## Dataset
 
 - 7,023 brain MRI images from a public Kaggle dataset, in four classes
@@ -141,6 +166,7 @@ Instead of a single label, **conformal prediction** gives each scan a set of lab
 - Compare MC dropout and temperature scaling with deep ensembles
 - Class-conditional conformal prediction, and checking coverage on scans from other hospitals
 - Test the model on out-of-distribution scans (other MRI datasets, non-brain images)
+- Drift monitoring on real scanner or protocol changes, and methods that reduce CUSUM false alarms
 - Grad-CAM on an earlier, higher-resolution layer, and evaluation against tumour masks
 - Try other architectures such as ResNet, EfficientNet or Vision Transformers
 - Use larger and more varied datasets, and ensemble methods
@@ -159,7 +185,8 @@ Instead of a single label, **conformal prediction** gives each scan a set of lab
 | `GradCAM_uncertainty.ipynb` | Follow-up 2: Grad-CAM heatmaps linked to MC dropout uncertainty |
 | `Calibration_uncertainty.ipynb` | Follow-up 3: calibration (reliability diagrams, ECE, temperature scaling) |
 | `Conformal_prediction.ipynb` | Follow-up 4: conformal prediction sets with a coverage guarantee |
-| `figures/` | Grad-CAM, MC dropout Grad-CAM, calibration and conformal figures used in this README |
+| `Drift_monitoring.ipynb` | Follow-up 5: simulated hospital drift, label-free signals and CUSUM alarms |
+| `figures/` | Grad-CAM, MC dropout Grad-CAM, calibration, conformal and drift figures used in this README |
 
 ## Tools
 
